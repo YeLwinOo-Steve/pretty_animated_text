@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:pretty_animated_text/src/animation_config.dart';
 import 'package:pretty_animated_text/src/utils/text_transformation.dart';
 import 'package:pretty_animated_text/src/enums/animation_type.dart';
@@ -26,8 +26,12 @@ class AnimatedTextBase extends StatefulWidget {
   final AnimationConfig config;
 
   /// The builder function that creates the animated text
-  final Widget Function(BuildContext context,
-      List<Animation<double>> animations, List<String> segments) builder;
+  final Widget Function(
+    BuildContext context,
+    List<Animation<double>> animations,
+    List<String> segments,
+  )
+  builder;
 
   /// Optional external controller to control the animation.
   /// If not provided, an internal controller is created.
@@ -117,12 +121,12 @@ class _AnimatedTextBaseState extends State<AnimatedTextBase>
 
   /// Full timeline length: every segment's interval, overlapped.
   Duration _totalDuration() => Duration(
-        milliseconds: getTotalDuration(
-          wordCount: _segments.length,
-          duration: widget.config.duration,
-          overlapFactor: widget.config.overlapFactor,
-        ),
-      );
+    milliseconds: getTotalDuration(
+      wordCount: _segments.length,
+      duration: widget.config.duration,
+      overlapFactor: widget.config.overlapFactor,
+    ),
+  );
 
   void _disposeSegmentCurves() {
     for (final animation in _animations) {
@@ -149,8 +153,10 @@ class _AnimatedTextBaseState extends State<AnimatedTextBase>
     _disposeSegmentCurves();
 
     final segmentCount = _segments.length;
-    final intervalStep =
-        intervalStepByOverlapFactor(segmentCount, widget.config.overlapFactor);
+    final intervalStep = intervalStepByOverlapFactor(
+      segmentCount,
+      widget.config.overlapFactor,
+    );
 
     _segmentCurves = List.generate(
       segmentCount,

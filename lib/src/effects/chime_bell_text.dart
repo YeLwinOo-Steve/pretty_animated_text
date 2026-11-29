@@ -1,6 +1,6 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:pretty_animated_text/src/widgets/paragraph_text.dart';
 import 'package:pretty_animated_text/src/animated_text_base.dart';
 import 'package:pretty_animated_text/src/animated_text_controller.dart';
@@ -48,12 +48,13 @@ class ChimeBellText extends StatelessWidget {
           alignment: textAlign == TextAlign.center
               ? WrapAlignment.center
               : textAlign == TextAlign.end
-                  ? WrapAlignment.end
-                  : WrapAlignment.start,
+              ? WrapAlignment.end
+              : WrapAlignment.start,
           children: List.generate(segments.length, (index) {
-            final rotateAnimation = Tween<double>(begin: 180, end: 0).animate(
-              animations[index].drive(CurveTween(curve: config.curve)),
-            );
+            final rotateAnimation = Tween<double>(
+              begin: 180,
+              end: 0,
+            ).animate(animations[index].drive(CurveTween(curve: config.curve)));
 
             return AnimatedBuilder(
               animation: rotateAnimation,
@@ -61,7 +62,9 @@ class ChimeBellText extends StatelessWidget {
                 return Transform(
                   transform: Matrix4.identity()
                     ..setEntry(3, 2, 0.015) // Adds perspective effect
-                    ..rotateX(rotateAnimation.value * pi / 360), // 3D rotation around X axis
+                    ..rotateX(
+                      rotateAnimation.value * pi / 360,
+                    ), // 3D rotation around X axis
                   alignment: Alignment.topCenter,
                   child: Opacity(
                     opacity: animations[index].value.clamp(0.0, 1.0),
@@ -69,10 +72,7 @@ class ChimeBellText extends StatelessWidget {
                   ),
                 );
               },
-              child: ParagraphText(
-                segments[index],
-                style: style,
-              ),
+              child: ParagraphText(segments[index], style: style),
             );
           }),
         );

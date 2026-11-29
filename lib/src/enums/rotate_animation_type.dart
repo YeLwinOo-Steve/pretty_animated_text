@@ -1,4 +1,1 @@
-enum RotateAnimationType {
-  clockwise,
-  anticlockwise,
-}
+enum RotateAnimationType { clockwise, anticlockwise }

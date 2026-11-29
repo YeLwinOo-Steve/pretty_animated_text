@@ -1,6 +1,6 @@
 import 'dart:ui';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:pretty_animated_text/src/widgets/paragraph_text.dart';
 import 'package:pretty_animated_text/src/animated_text_base.dart';
 import 'package:pretty_animated_text/src/animated_text_controller.dart';
@@ -48,12 +48,13 @@ class BlurText extends StatelessWidget {
           alignment: textAlign == TextAlign.center
               ? WrapAlignment.center
               : textAlign == TextAlign.end
-                  ? WrapAlignment.end
-                  : WrapAlignment.start,
+              ? WrapAlignment.end
+              : WrapAlignment.start,
           children: List.generate(segments.length, (index) {
-            final blurAnimation = Tween<double>(begin: 10.0, end: 0.0).animate(
-              animations[index].drive(CurveTween(curve: config.curve)),
-            );
+            final blurAnimation = Tween<double>(
+              begin: 10.0,
+              end: 0.0,
+            ).animate(animations[index].drive(CurveTween(curve: config.curve)));
 
             return AnimatedBuilder(
               animation: blurAnimation,
@@ -69,10 +70,7 @@ class BlurText extends StatelessWidget {
                   ),
                 );
               },
-              child: ParagraphText(
-                segments[index],
-                style: style,
-              ),
+              child: ParagraphText(segments[index], style: style),
             );
           }),
         );

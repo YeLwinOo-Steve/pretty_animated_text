@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:pretty_animated_text/pretty_animated_text.dart';
 import 'package:pretty_animated_text/src/constants/constants.dart';
 import 'package:pretty_animated_text/src/utils/spring_curve.dart';
@@ -122,13 +122,13 @@ class AnimationConfig {
 
   @override
   int get hashCode => Object.hash(
-        duration,
-        delay,
-        curve,
-        reverse,
-        repeat,
-        repeatCount,
-        repeatDelay,
-        type,
-      );
+    duration,
+    delay,
+    curve,
+    reverse,
+    repeat,
+    repeatCount,
+    repeatDelay,
+    type,
+  );
 }

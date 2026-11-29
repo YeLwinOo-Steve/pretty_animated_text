@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:forge2d/forge2d.dart';
 import 'package:pretty_animated_text/src/animated_text_controller.dart';
@@ -30,7 +30,7 @@ class GravityText extends StatefulWidget {
   final void Function(AnimatedTextController)? onControllerCreated;
 
   final double gravity;
-  
+
   /// pixels per simulated metre - range (~0.1–10 m).
   final double pixelsPerMeter;
   final double density;
@@ -87,6 +87,13 @@ class _GravityTextState extends State<GravityText>
   final ValueNotifier<int> _repaint = ValueNotifier<int>(0);
   final math.Random _rng = math.Random();
 
+  /// Box2D must be initialised before the first [World] is created: on the
+  /// web this loads its WebAssembly module, on native it is a no-op. Shared by
+  /// every GravityText.
+  static Future<void>? _forge2dInit;
+  static bool _forge2dReady = false;
+  bool _physicsReady = false;
+
   World? _world;
   List<_Glyph> _glyphs = const [];
   Size? _builtSize;
@@ -110,15 +117,17 @@ class _GravityTextState extends State<GravityText>
   @override
   void initState() {
     super.initState();
-    _clock =
-        AnimationController(vsync: this, duration: const Duration(hours: 1));
+    _clock = AnimationController(
+      vsync: this,
+      duration: const Duration(hours: 1),
+    );
     _textController = AnimatedTextController()..attach(_clock, widget.config);
     _textController.addListener(_onControllerNotify);
     _clock.addStatusListener(_onClockStatus);
     _ticker = createTicker(_onTick);
 
     // GravityText is a real rigid-body simulation, so the tween-oriented
-    // playback flags don't apply. 
+    // playback flags don't apply.
     // Warn (debug only, non-fatal) that they're ignored.
     assert(() {
       if (widget.config.reverse) {
@@ -138,6 +147,30 @@ class _GravityTextState extends State<GravityText>
 
     widget.onControllerCreated?.call(_textController);
     _textController.startInitialAnimation();
+
+    // Once Forge2D is up, later instances start ready, with no extra frame.
+    if (_forge2dReady) {
+      _physicsReady = true;
+      return;
+    }
+    (_forge2dInit ??= initializeForge2D()).then(
+      (_) {
+        _forge2dReady = true;
+        if (mounted) setState(() => _physicsReady = true);
+      },
+      onError: (Object error, StackTrace stack) {
+        // Leave the text static, and let a later GravityText retry.
+        _forge2dInit = null;
+        FlutterError.reportError(
+          FlutterErrorDetails(
+            exception: error,
+            stack: stack,
+            library: 'pretty_animated_text',
+            context: ErrorDescription('while initialising Forge2D'),
+          ),
+        );
+      },
+    );
   }
 
   void _onControllerNotify() {
@@ -184,14 +217,14 @@ class _GravityTextState extends State<GravityText>
     _releaseDueGlyphs();
     _followDragTarget();
 
-    world.stepDt(dt);
+    world.step(dt);
     _repaint.value++;
   }
 
   /// Activates any still-frozen glyph whose release time has elapsed.
   void _releaseDueGlyphs() {
     for (final g in _glyphs) {
-      if (g.body.bodyType == BodyType.static && _dropClock >= g.releaseTime) {
+      if (g.body!.type == BodyType.static && _dropClock >= g.releaseTime) {
         _dropGlyph(g);
       }
     }
@@ -200,69 +233,90 @@ class _GravityTextState extends State<GravityText>
   /// Turns a frozen glyph dynamic and gives it a random tilt + spin so it
   /// tumbles in mid-air, then enables collisions with walls/floors.
   void _dropGlyph(_Glyph g) {
-    g.body.setType(BodyType.dynamic);
-    g.fixture.filterData = Filter();
-    g.body.setTransform(
+    final body = g.body!;
+    body.type = BodyType.dynamic;
+    g.shape!.filter = Filter();
+    body.setTransform(
       g.initialCenter,
-      (_rng.nextDouble() * 2 - 1) * _maxInitialTilt,
+      Rot.fromAngle((_rng.nextDouble() * 2 - 1) * _maxInitialTilt),
     );
-    g.body.angularVelocity = (_rng.nextDouble() * 2 - 1) * widget.maxSpin;
-    g.body.setAwake(true);
+    body.angularVelocity = (_rng.nextDouble() * 2 - 1) * widget.maxSpin;
+    body.isAwake = true;
   }
 
-  
   void _followDragTarget() {
     final drag = _dragBody;
     final target = _dragTarget;
     if (drag == null || target == null) return;
 
     final v = clampVectorLength(
-      (target - drag.worldCenter) * _dragGain,
+      (target - drag.worldCenterOfMass) * _dragGain,
       _maxDragSpeed,
     );
     drag.linearVelocity = v;
-    drag.setAwake(true);
+    drag.isAwake = true;
   }
 
   void _resetAndDrop() {
     _dropClock = 0.0;
+    if (_world == null) return;
     for (final g in _glyphs) {
-      g.body.setType(BodyType.static);
-      g.fixture.filterData = Filter()..maskBits = 0;
-      g.body.setTransform(g.initialCenter, 0.0);
-      g.body.linearVelocity = Vector2.zero();
-      g.body.angularVelocity = 0.0;
+      final body = g.body!;
+      body.type = BodyType.static;
+      g.shape!.filter = Filter(maskBits: 0);
+      body.setTransform(g.initialCenter, const Rot.identity());
+      body.linearVelocity = Vector2.zero();
+      body.angularVelocity = 0.0;
     }
   }
 
+  /// Measures the glyphs for [size]. Any existing world is destroyed; a new one
+  /// is created by [_createWorld] once Forge2D is ready.
+  void _layoutGlyphs(Size size, BuildContext context) {
+    _destroyWorld();
+    _glyphs = _measureGlyphs(size, context);
+    _dropClock = 0.0;
+  }
 
-  void _buildWorld(Size size, BuildContext context) {
-    final glyphs = _measureGlyphs(size, context);
-
-    final world = World(Vector2(0.0, widget.gravity))..setAllowSleep(true);
+  void _createWorld(Size size) {
+    final world = World(gravity: Vector2(0.0, widget.gravity));
 
     for (final wall in gravityWallLayout(size, _ppm, _wallThicknessPx)) {
       _createStatic(world, wall.center, wall.halfWidth, wall.halfHeight);
     }
 
     final step = _releaseStepSeconds;
-    for (var i = 0; i < glyphs.length; i++) {
-      _createGlyphBody(world, glyphs[i], i, releaseTime: i * step);
+    for (var i = 0; i < _glyphs.length; i++) {
+      _createGlyphBody(world, _glyphs[i], i, releaseTime: i * step);
     }
 
     _dropClock = 0.0;
     _world = world;
-    _glyphs = glyphs;
+  }
+
+  /// Box2D worlds are native and not garbage collected, so they are destroyed
+  /// explicitly.
+  void _destroyWorld() {
+    _world?.destroy();
+    _world = null;
+    _dragBody = null;
+    _dragTarget = null;
+    for (final g in _glyphs) {
+      g.body = null;
+      g.shape = null;
+    }
   }
 
   void _createStatic(World world, Vector2 center, double halfW, double halfH) {
-    final body =
-        world.createBody(BodyDef(type: BodyType.static, position: center));
-    final shape = PolygonShape()..setAsBoxXY(halfW, halfH);
-    body.createFixtureFromShape(shape, friction: widget.friction);
+    world
+        .createBody(BodyDef(type: BodyType.static, position: center))
+        .createShape(
+          Polygon.box(halfW, halfH),
+          ShapeDef(material: SurfaceMaterial(friction: widget.friction)),
+        );
   }
 
-  /// Creates a frozen body for [g] at its reading position. 
+  /// Creates a frozen body for [g] at its reading position.
   /// (colliding with nothing) until released by [_dropGlyph].
   void _createGlyphBody(
     World world,
@@ -271,24 +325,28 @@ class _GravityTextState extends State<GravityText>
     required double releaseTime,
   }) {
     g.releaseTime = releaseTime;
-    final body = world.createBody(BodyDef(
-      type: BodyType.static,
-      position: g.initialCenter,
-      angularDamping: 0.8,
-    ));
+    final body = world.createBody(
+      BodyDef(
+        type: BodyType.static,
+        position: g.initialCenter,
+        angularDamping: 0.8,
+      ),
+    );
     body.userData = index;
     final halfW = (g.width * _boxInset / 2) / _ppm;
     final halfH = (g.height * _boxInset / 2) / _ppm;
-    final shape = PolygonShape()..setAsBoxXY(halfW, halfH);
-    final fixture = body.createFixtureFromShape(
-      shape,
-      density: widget.density,
-      friction: widget.friction,
-      restitution: widget.restitution,
-    );
-    fixture.filterData = Filter()..maskBits = 0;
     g.body = body;
-    g.fixture = fixture;
+    g.shape = body.createShape(
+      Polygon.box(halfW, halfH),
+      ShapeDef(
+        density: widget.density,
+        material: SurfaceMaterial(
+          friction: widget.friction,
+          restitution: widget.restitution,
+        ),
+        filter: Filter(maskBits: 0),
+      ),
+    );
   }
 
   List<String> _segments() {
@@ -351,9 +409,11 @@ class _GravityTextState extends State<GravityText>
   }) {
     if (segment.trim().isEmpty) return null;
 
-    final rect = boundingRectOfBoxes(full.getBoxesForSelection(
-      TextSelection(baseOffset: start, extentOffset: end),
-    ));
+    final rect = boundingRectOfBoxes(
+      full.getBoxesForSelection(
+        TextSelection(baseOffset: start, extentOffset: end),
+      ),
+    );
     if (rect == null) return null;
 
     final glyphPainter = TextPainter(
@@ -386,12 +446,18 @@ class _GravityTextState extends State<GravityText>
     if (world == null) return null;
     final point = Vector2(localPx.dx / _ppm, localPx.dy / _ppm);
     const d = 0.02;
-    final aabb = AABB()
-      ..lowerBound.setValues(point.x - d, point.y - d)
-      ..upperBound.setValues(point.x + d, point.y + d);
-    final cb = _PickCallback(point);
-    world.queryAABB(cb, aabb);
-    return cb.picked;
+    final shapes = world.overlapAabb(
+      Aabb(
+        Vector2(point.x - d, point.y - d),
+        Vector2(point.x + d, point.y + d),
+      ),
+    );
+    for (final shape in shapes) {
+      if (shape.body.userData is int && shape.testPoint(point)) {
+        return shape.body;
+      }
+    }
+    return null;
   }
 
   void _onTapUp(TapUpDetails details) {
@@ -401,7 +467,6 @@ class _GravityTextState extends State<GravityText>
     final dir = Vector2(_rng.nextDouble() * 0.8 - 0.4, -1.0)..normalize();
     body.applyLinearImpulse(
       dir * (widget.kickStrength * body.mass),
-      point: body.worldCenter,
       wake: true,
     );
   }
@@ -433,12 +498,11 @@ class _GravityTextState extends State<GravityText>
         Vector2(px.dx / _ppm, px.dy / _ppm),
         _maxThrowSpeed,
       );
-      body.setAwake(true);
+      body.isAwake = true;
     }
     _dragBody = null;
     _dragTarget = null;
   }
-
 
   @override
   void didUpdateWidget(GravityText oldWidget) {
@@ -473,6 +537,7 @@ class _GravityTextState extends State<GravityText>
     _textController.detach();
     _clock.dispose();
     _textController.dispose();
+    _destroyWorld();
     _repaint.dispose();
     super.dispose();
   }
@@ -484,18 +549,22 @@ class _GravityTextState extends State<GravityText>
         final stageWidth = constraints.maxWidth.isFinite
             ? constraints.maxWidth
             : _fallbackWidth;
-        final stageHeight = widget.height ??
+        final stageHeight =
+            widget.height ??
             (constraints.maxHeight.isFinite
                 ? constraints.maxHeight
                 : _fallbackHeight);
         final size = Size(stageWidth, stageHeight);
 
-        if (_world == null || _builtSize != size || _worldDirty) {
-          _buildWorld(size, context);
+        if (_builtSize != size || _worldDirty) {
+          _layoutGlyphs(size, context);
           _builtSize = size;
           _worldDirty = false;
-          _syncTicker();
         }
+        if (_world == null && _physicsReady) {
+          _createWorld(size);
+        }
+        _syncTicker();
 
         return SizedBox(
           width: stageWidth,
@@ -526,8 +595,10 @@ class _Glyph {
   final double width;
   final double height;
   final Vector2 initialCenter;
-  late Body body;
-  late Fixture fixture;
+
+  /// Null until the world exists (Forge2D initialises asynchronously).
+  Body? body;
+  Shape? shape;
   double releaseTime = 0.0;
 
   _Glyph({
@@ -536,22 +607,6 @@ class _Glyph {
     required this.height,
     required this.initialCenter,
   });
-}
-
-class _PickCallback extends QueryCallback {
-  final Vector2 point;
-  Body? picked;
-
-  _PickCallback(this.point);
-
-  @override
-  bool reportFixture(Fixture fixture) {
-    if (fixture.body.userData is int && fixture.testPoint(point)) {
-      picked = fixture.body;
-      return false;
-    }
-    return true;
-  }
 }
 
 class _GravityPainter extends CustomPainter {
@@ -567,10 +622,12 @@ class _GravityPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     for (final g in glyphs) {
-      final p = g.body.position;
+      // Before the world exists, draw each glyph at its reading position.
+      final body = g.body;
+      final p = body?.position ?? g.initialCenter;
       canvas.save();
       canvas.translate(p.x * ppm, p.y * ppm);
-      canvas.rotate(g.body.angle);
+      canvas.rotate(body?.angle ?? 0.0);
       g.painter.paint(canvas, Offset(-g.width / 2, -g.height / 2));
       canvas.restore();
     }
