@@ -1,7 +1,7 @@
 // Inspired by Eduard Bodak's GSAP SplitText bounce — https://x.com/eduardbodak
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:pretty_animated_text/src/widgets/paragraph_text.dart';
 import 'package:pretty_animated_text/src/animated_text_base.dart';
 import 'package:pretty_animated_text/src/animated_text_controller.dart';
@@ -99,8 +99,8 @@ class _SquashBounceTextState extends State<SquashBounceText> {
   WrapAlignment get _wrapAlignment => widget.textAlign == TextAlign.center
       ? WrapAlignment.center
       : widget.textAlign == TextAlign.end
-          ? WrapAlignment.end
-          : WrapAlignment.start;
+      ? WrapAlignment.end
+      : WrapAlignment.start;
 
   @override
   Widget build(BuildContext context) {
@@ -110,8 +110,9 @@ class _SquashBounceTextState extends State<SquashBounceText> {
       textDirection: Directionality.maybeOf(context) ?? TextDirection.ltr,
       textScaler: MediaQuery.maybeTextScalerOf(context) ?? TextScaler.noScaling,
     )..layout();
-    final glyphHeight =
-        painter.height > 0 ? painter.height : (widget.style?.fontSize ?? 16.0);
+    final glyphHeight = painter.height > 0
+        ? painter.height
+        : (widget.style?.fontSize ?? 16.0);
 
     final squashStyle = widget.squashStyle;
     final spread = squashStyle.waveSpread.clamp(0.0, 0.95);
@@ -147,10 +148,7 @@ class _SquashBounceTextState extends State<SquashBounceText> {
                 child: Transform(
                   alignment: Alignment.bottomCenter,
                   transform: Matrix4.diagonal3Values(1, pose.scaleY, 1),
-                  child: ParagraphText(
-                    segments[index],
-                    style: widget.style,
-                  ),
+                  child: ParagraphText(segments[index], style: widget.style),
                 ),
               ),
             );
@@ -163,11 +161,7 @@ class _SquashBounceTextState extends State<SquashBounceText> {
 
 /// A glyph pose: drop (fraction of glyph height), vertical squash, and rotation.
 class _Pose {
-  const _Pose({
-    this.dropFraction = 0,
-    this.scaleY = 1,
-    this.rotateDeg = 0,
-  });
+  const _Pose({this.dropFraction = 0, this.scaleY = 1, this.rotateDeg = 0});
 
   final double dropFraction;
   final double scaleY;

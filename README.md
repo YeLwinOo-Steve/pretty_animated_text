@@ -48,6 +48,8 @@ To use this package, add `pretty_animated_text` as a dependency in your `pubspec
 
 `flutter pub add pretty_animated_text`
 
+Requires Flutter 3.44 or newer (Dart 3.12). `GravityText` runs on native Box2D, which is compiled during the build, so native targets need a C toolchain: Xcode on macOS/iOS, the NDK on Android, Visual Studio Build Tools on Windows, and clang or gcc on Linux. The web uses a bundled WebAssembly build and needs no setup.
+
 ### How to
 
 Animations are configured using `AnimationConfig`. There are two main animation types that you can trigger inside the config:
@@ -253,7 +255,7 @@ Currently, the plugin supports default Flutter text alignments:
 - Gravity Text *(new in v3)*
 
   A real 2D rigid-body simulation powered by [`forge2d`](https://pub.dev/packages/forge2d)
-  (a Box2D port). The whole text is visible at rest first; on play each segment
+  (Dart bindings for native Box2D v3). The whole text is visible at rest first; on play each segment
   (letter or word) becomes a physics body and falls under gravity — letters collide,
   pile up on the floor between the walls, carry real linear + angular momentum, push
   their neighbours, and rest (sleep) until disturbed. Tap a letter to kick it, or

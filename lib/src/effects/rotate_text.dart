@@ -1,5 +1,5 @@
 import 'dart:math';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:pretty_animated_text/pretty_animated_text.dart';
 import 'package:pretty_animated_text/src/utils/double_tween_by_rotate_type.dart';
 
@@ -49,12 +49,12 @@ class RotateText extends StatelessWidget {
           alignment: textAlign == TextAlign.center
               ? WrapAlignment.center
               : textAlign == TextAlign.end
-                  ? WrapAlignment.end
-                  : WrapAlignment.start,
+              ? WrapAlignment.end
+              : WrapAlignment.start,
           children: List.generate(segments.length, (index) {
-            final rotateAnimation = doubleTweenByRotateType(direction).animate(
-              animations[index].drive(CurveTween(curve: config.curve)),
-            );
+            final rotateAnimation = doubleTweenByRotateType(
+              direction,
+            ).animate(animations[index].drive(CurveTween(curve: config.curve)));
 
             return AnimatedBuilder(
               animation: rotateAnimation,
@@ -69,10 +69,7 @@ class RotateText extends StatelessWidget {
                   ),
                 );
               },
-              child: ParagraphText(
-                segments[index],
-                style: style,
-              ),
+              child: ParagraphText(segments[index], style: style),
             );
           }),
         );

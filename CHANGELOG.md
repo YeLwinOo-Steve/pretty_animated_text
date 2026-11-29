@@ -1,3 +1,12 @@
+## 3.4.0
+
+* Upgraded `forge2d` to `^0.15.3`, which replaces its pure-Dart engine with native Box2D v3 bindings. `GravityText` was migrated to the new API and keeps its public API. Physics is much cheaper: with 2,000 glyphs falling, a frame takes ~4.5 ms instead of ~450 ms. Box2D v3 also handles stacking and contacts differently, so piles can settle slightly differently than before.
+* Raised the minimum SDK to Dart 3.12 / Flutter 3.44, as required by `forge2d` 0.15.
+* Native builds now compile Box2D from C through Dart build hooks, so they need a C toolchain: Xcode on macOS/iOS, the NDK on Android, Visual Studio Build Tools on Windows, and clang or gcc on Linux. The web uses a bundled WebAssembly build of Box2D.
+* `GravityText` now destroys its physics world when it is rebuilt for a new size and when it is removed. Box2D worlds are native and are not garbage collected.
+* `GravityText` paints its text at rest while Box2D initialises (on the web this loads the WebAssembly module), instead of waiting for the world to exist.
+* Replaced `package:flutter/material.dart` imports in `lib/` with `package:flutter/widgets.dart`. `material.dart` is deprecated as of Flutter 3.50, and the package only needed widgets.
+
 ## 3.3.0
 
 * Fixed a memory leak in `BlurText`, `ScaleText`, `OffsetText`, `SpringText`, `RotateText`, `ChimeBellText`, `SlideText` and `ScrambleText`. Every frame created a new `CurvedAnimation` per glyph that stayed subscribed to the controller until the widget was removed: 300 glyphs piled up ~113k listeners over one run, and the frame where the animation completed took ~27× longer than a normal frame.

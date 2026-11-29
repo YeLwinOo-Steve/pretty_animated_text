@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:pretty_animated_text/src/animated_text_base.dart';
 import 'package:pretty_animated_text/src/animated_text_controller.dart';
 import 'package:pretty_animated_text/src/animation_config.dart';
@@ -151,8 +151,8 @@ class _GlitchTextState extends State<GlitchText> {
   WrapAlignment get _wrapAlignment => widget.textAlign == TextAlign.center
       ? WrapAlignment.center
       : widget.textAlign == TextAlign.end
-          ? WrapAlignment.end
-          : WrapAlignment.start;
+      ? WrapAlignment.end
+      : WrapAlignment.start;
 
   /// Segment index -> glitch progress for the current frame; absent when idle.
   Map<int, double> _activeProgress(List<String> segments, double p) {

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:pretty_animated_text/src/widgets/paragraph_text.dart';
 import 'package:pretty_animated_text/src/animated_text_base.dart';
 import 'package:pretty_animated_text/src/animated_text_controller.dart';
@@ -41,18 +41,19 @@ class ScaleText extends StatelessWidget {
       // Each segment listens to its own animation, so only moving
       // glyphs rebuild.
       rebuildOnTick: false,
-      
+
       builder: (context, animations, segments) {
         return Wrap(
           alignment: textAlign == TextAlign.center
               ? WrapAlignment.center
               : textAlign == TextAlign.end
-                  ? WrapAlignment.end
-                  : WrapAlignment.start,
+              ? WrapAlignment.end
+              : WrapAlignment.start,
           children: List.generate(segments.length, (index) {
-            final scaleAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
-              animations[index].drive(CurveTween(curve: config.curve)),
-            );
+            final scaleAnimation = Tween<double>(
+              begin: 0.0,
+              end: 1.0,
+            ).animate(animations[index].drive(CurveTween(curve: config.curve)));
 
             return AnimatedBuilder(
               animation: scaleAnimation,
@@ -66,10 +67,7 @@ class ScaleText extends StatelessWidget {
                   ),
                 );
               },
-              child: ParagraphText(
-                segments[index],
-                style: style,
-              ),
+              child: ParagraphText(segments[index], style: style),
             );
           }),
         );

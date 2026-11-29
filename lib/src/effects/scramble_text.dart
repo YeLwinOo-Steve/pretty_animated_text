@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:pretty_animated_text/src/widgets/paragraph_text.dart';
 import 'package:pretty_animated_text/src/animated_text_base.dart';
 import 'package:pretty_animated_text/src/animated_text_controller.dart';
@@ -15,8 +15,8 @@ const _kOtherChars = '0123456789!@#%&?';
 /// Spaces are always kept as-is
 String _scrambleDisplay(String original, double t, int segIdx) {
   if (original.trim().isEmpty) return original;
-  final resolvedCount =
-      (original.length * ((t - 0.5) / 0.5).clamp(0.0, 1.0)).round();
+  final resolvedCount = (original.length * ((t - 0.5) / 0.5).clamp(0.0, 1.0))
+      .round();
   final buf = StringBuffer();
   for (var i = 0; i < original.length; i++) {
     final ch = original[i];
@@ -75,18 +75,19 @@ class _ScrambleTextState extends State<ScrambleText> {
       // glyphs rebuild.
       rebuildOnTick: false,
       builder: (context, animations, segments) {
-
         return Wrap(
           alignment: widget.textAlign == TextAlign.center
               ? WrapAlignment.center
               : widget.textAlign == TextAlign.end
-                  ? WrapAlignment.end
-                  : WrapAlignment.start,
+              ? WrapAlignment.end
+              : WrapAlignment.start,
           children: List.generate(segments.length, (index) {
             final opacityAnim = Tween<double>(begin: 0.0, end: 1.0).animate(
-              animations[index].drive(CurveTween(
-                curve: const Interval(0.0, 0.25, curve: Curves.easeOut),
-              )),
+              animations[index].drive(
+                CurveTween(
+                  curve: const Interval(0.0, 0.25, curve: Curves.easeOut),
+                ),
+              ),
             );
 
             return Stack(

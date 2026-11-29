@@ -1,5 +1,5 @@
 import 'dart:ui' as ui;
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 // A custom text widget that uses [ui.ParagraphBuilder] directly.
 // This improves performance and provides better glyph-level customization.
@@ -7,11 +7,7 @@ class ParagraphText extends LeafRenderObjectWidget {
   final String text;
   final TextStyle? style;
 
-  const ParagraphText(
-    this.text, {
-    super.key,
-    this.style,
-  });
+  const ParagraphText(this.text, {super.key, this.style});
 
   @override
   RenderParagraphText createRenderObject(BuildContext context) {
@@ -21,8 +17,9 @@ class ParagraphText extends LeafRenderObjectWidget {
       effectiveStyle = defaultTextStyle.style.merge(style);
     }
     if (MediaQuery.maybeOf(context)?.boldText ?? false) {
-      effectiveStyle =
-          effectiveStyle!.merge(const TextStyle(fontWeight: FontWeight.bold));
+      effectiveStyle = effectiveStyle!.merge(
+        const TextStyle(fontWeight: FontWeight.bold),
+      );
     }
 
     return RenderParagraphText(
@@ -35,15 +32,18 @@ class ParagraphText extends LeafRenderObjectWidget {
 
   @override
   void updateRenderObject(
-      BuildContext context, RenderParagraphText renderObject) {
+    BuildContext context,
+    RenderParagraphText renderObject,
+  ) {
     final DefaultTextStyle defaultTextStyle = DefaultTextStyle.of(context);
     TextStyle? effectiveStyle = style;
     if (style == null || style!.inherit) {
       effectiveStyle = defaultTextStyle.style.merge(style);
     }
     if (MediaQuery.maybeOf(context)?.boldText ?? false) {
-      effectiveStyle =
-          effectiveStyle!.merge(const TextStyle(fontWeight: FontWeight.bold));
+      effectiveStyle = effectiveStyle!.merge(
+        const TextStyle(fontWeight: FontWeight.bold),
+      );
     }
 
     renderObject
@@ -62,15 +62,13 @@ class RenderParagraphText extends RenderBox {
   TextScaler _textScaler;
   ui.Paragraph? _paragraph;
 
+  // Private initializing formals keep the public names: `text:`, `style:`...
   RenderParagraphText({
-    required String text,
-    TextStyle? style,
-    required TextDirection textDirection,
-    required TextScaler textScaler,
-  })  : _text = text,
-        _style = style,
-        _textDirection = textDirection,
-        _textScaler = textScaler;
+    required this._text,
+    this._style,
+    required this._textDirection,
+    required this._textScaler,
+  });
 
   String get text => _text;
   set text(String value) {
@@ -110,17 +108,16 @@ class RenderParagraphText extends RenderBox {
     if (_paragraph != null) return;
 
     final builder = ui.ParagraphBuilder(
-      ui.ParagraphStyle(
-        textDirection: _textDirection,
-      ),
+      ui.ParagraphStyle(textDirection: _textDirection),
     );
 
     if (_style != null) {
       // Apply the TextScaler directly to the font size
       final fontSize = _style!.fontSize ?? 14.0;
       final scaledFontSize = _textScaler.scale(fontSize);
-      builder
-          .pushStyle(_style!.copyWith(fontSize: scaledFontSize).getTextStyle());
+      builder.pushStyle(
+        _style!.copyWith(fontSize: scaledFontSize).getTextStyle(),
+      );
     }
 
     builder.addText(_text);
@@ -155,19 +152,17 @@ class RenderParagraphText extends RenderBox {
   @override
   Size computeDryLayout(BoxConstraints constraints) {
     _buildParagraph();
-    return constraints.constrain(Size(
-      _paragraph!.maxIntrinsicWidth,
-      _paragraph!.height,
-    ));
+    return constraints.constrain(
+      Size(_paragraph!.maxIntrinsicWidth, _paragraph!.height),
+    );
   }
 
   @override
   void performLayout() {
     _buildParagraph();
-    size = constraints.constrain(Size(
-      _paragraph!.maxIntrinsicWidth,
-      _paragraph!.height,
-    ));
+    size = constraints.constrain(
+      Size(_paragraph!.maxIntrinsicWidth, _paragraph!.height),
+    );
   }
 
   @override

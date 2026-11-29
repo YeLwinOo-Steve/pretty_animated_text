@@ -1,5 +1,5 @@
 // Custom Spring Curve using Flutter's SpringSimulation
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter/physics.dart';
 
 /// A [Curve] that accurately replicates a physical spring simulation.
@@ -38,11 +38,7 @@ class SpringCurve extends Curve {
     // convergence before the residual oscillation is large enough to render as
     // a visible shake on high-magnitude tweens (e.g. scale 0->1, rotation 180->0).
     final simulation = SpringSimulation(
-      SpringDescription(
-        mass: mass,
-        stiffness: stiffness,
-        damping: damping,
-      ),
+      SpringDescription(mass: mass, stiffness: stiffness, damping: damping),
       0.0, // initial position
       1.0, // target position
       0.0, // initial velocity

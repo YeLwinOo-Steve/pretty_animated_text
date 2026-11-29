@@ -1,11 +1,3 @@
-enum AnimationType {
-  letter,
-  word,
-}
+enum AnimationType { letter, word }
 
-enum AnimationMode {
-  repeatNoReverse,
-  repeatWithReverse,
-  forward,
-  reverse,
-}
+enum AnimationMode { repeatNoReverse, repeatWithReverse, forward, reverse }

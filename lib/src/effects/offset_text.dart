@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:pretty_animated_text/pretty_animated_text.dart';
 import 'package:pretty_animated_text/src/utils/offset_tween_by_slide_type.dart';
 
@@ -52,15 +52,13 @@ class OffsetText extends StatelessWidget {
           alignment: textAlign == TextAlign.center
               ? WrapAlignment.center
               : textAlign == TextAlign.end
-                  ? WrapAlignment.end
-                  : WrapAlignment.start,
+              ? WrapAlignment.end
+              : WrapAlignment.start,
           children: List.generate(segments.length, (index) {
             final offsetAnimation = offsetTweenBySlideType(
               slideType,
               index: index,
-            ).animate(
-              animations[index].drive(CurveTween(curve: config.curve)),
-            );
+            ).animate(animations[index].drive(CurveTween(curve: config.curve)));
 
             return AnimatedBuilder(
               animation: offsetAnimation,
@@ -73,10 +71,7 @@ class OffsetText extends StatelessWidget {
                   ),
                 );
               },
-              child: ParagraphText(
-                segments[index],
-                style: style,
-              ),
+              child: ParagraphText(segments[index], style: style),
             );
           }),
         );

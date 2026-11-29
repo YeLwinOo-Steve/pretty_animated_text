@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:pretty_animated_text/src/widgets/paragraph_text.dart';
 import 'package:pretty_animated_text/src/animated_text_base.dart';
 import 'package:pretty_animated_text/src/animated_text_controller.dart';
@@ -60,25 +60,27 @@ class RevealText extends StatelessWidget {
               if (t > 0.0 && t < 1.0) frontier = i;
             }
 
-            final effectiveCursorColor = cursorColor ??
+            final effectiveCursorColor =
+                cursorColor ??
                 style?.color ??
                 DefaultTextStyle.of(context).style.color ??
-                Colors.black87;
+                const Color(0xDD000000); // Colors.black87
 
             // Cursor height tracks the line height of the text style.
-            final cursorH =
-                (style?.fontSize ?? 16) * (style?.height ?? 1.2);
+            final cursorH = (style?.fontSize ?? 16) * (style?.height ?? 1.2);
 
             return Wrap(
               alignment: textAlign == TextAlign.center
                   ? WrapAlignment.center
                   : textAlign == TextAlign.end
-                      ? WrapAlignment.end
-                      : WrapAlignment.start,
+                  ? WrapAlignment.end
+                  : WrapAlignment.start,
               children: List.generate(segments.length, (index) {
                 final t = animations[index].value.clamp(0.0, 1.0);
-                final opacity =
-                    (dimOpacity + (1.0 - dimOpacity) * t).clamp(dimOpacity, 1.0);
+                final opacity = (dimOpacity + (1.0 - dimOpacity) * t).clamp(
+                  dimOpacity,
+                  1.0,
+                );
 
                 return Stack(
                   // Clip.none so the cursor (a Positioned child) can paint
@@ -102,8 +104,9 @@ class RevealText extends StatelessWidget {
                           height: cursorH,
                           decoration: BoxDecoration(
                             color: effectiveCursorColor,
-                            borderRadius:
-                                BorderRadius.circular(_kCursorWidth / 2),
+                            borderRadius: BorderRadius.circular(
+                              _kCursorWidth / 2,
+                            ),
                           ),
                         ),
                       ),
